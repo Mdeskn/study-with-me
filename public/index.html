@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>study with me</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%A5%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Poppins:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="bg-container">
+    <div id="bg-player"></div>
+  </div>
+  <div id="bg-scrim"></div>
+
+  <div class="app">
+    <header>
+      <div class="logo">study with me</div>
+      <div class="bg-picker" id="bg-picker"></div>
+    </header>
+
+    <main>
+      <nav class="method-tabs" id="method-tabs"></nav>
+      <nav class="phase-tabs" id="phase-tabs"></nav>
+      <div class="timer" id="timer">25:00</div>
+      <div class="controls">
+        <button class="btn-primary" id="start-btn">start</button>
+        <button class="btn-icon" id="reset-btn" title="reset">&#8635;</button>
+        <button class="btn-icon" id="settings-btn" title="settings">&#9881;</button>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="settings-modal">
+    <div class="modal">
+      <h2>Settings &mdash; <span id="settings-method-label"></span></h2>
+      <div id="settings-fields"></div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="auto-start-toggle" />
+        Auto-start next phase
+      </label>
+      <div class="modal-actions">
+        <button class="btn-text" id="settings-reset">Reset to defaults</button>
+        <button class="btn-primary" id="settings-close">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="spotify-embed" id="spotify-embed"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
