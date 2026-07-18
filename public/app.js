@@ -376,6 +376,27 @@
     container.appendChild(iframe);
   }
 
+  // ---------- Fullscreen ----------
+
+  const fullscreenBtn = document.getElementById('fullscreen-btn');
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  }
+
+  function updateFullscreenBtn() {
+    const active = !!document.fullscreenElement;
+    fullscreenBtn.title = active ? 'exit fullscreen' : 'fullscreen';
+    fullscreenBtn.setAttribute('aria-pressed', active);
+  }
+
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', updateFullscreenBtn);
+
   // ---------- Boot ----------
 
   async function boot() {
