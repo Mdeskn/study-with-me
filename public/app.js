@@ -152,16 +152,38 @@
   function playChime() {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = 880;
-      gain.gain.setValueAtTime(0.001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.9);
+      const now = ctx.currentTime;
+
+      const playNote = (freq, startTime, duration) => {
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const overtoneGain = ctx.createGain();
+
+        osc.type = 'sine';
+        overtone.type = 'sine';
+        osc.frequency.value = freq;
+        overtone.frequency.value = freq * 2;
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.3, startTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+        overtoneGain.gain.setValueAtTime(0.0001, startTime);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.1, startTime + 0.02);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+        osc.connect(gain).connect(ctx.destination);
+        overtone.connect(overtoneGain).connect(ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+        overtone.start(startTime);
+        overtone.stop(startTime + duration);
+      };
+
+      // Bell-like two-note "ding-ding" so it stands out over background music.
+      playNote(1318.51, now, 0.9); // E6
+      playNote(1567.98, now + 0.18, 1.0); // G6
     } catch (e) {
       // audio not available, ignore
     }
