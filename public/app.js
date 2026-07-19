@@ -41,6 +41,7 @@
     method: 'pomodoro',
     autoStart: true,
     background: 0,
+    musicSource: null,
     overrides: {}, // { [methodKey]: { [phaseKey]: minutes } }
   };
 
@@ -383,19 +384,43 @@
     });
   }
 
-  // ---------- Spotify embed ----------
+  // ---------- Music embed (Spotify / Deezer) ----------
 
-  function renderSpotifyEmbed(embedUrl) {
-    const container = document.getElementById('spotify-embed');
-    if (!embedUrl) return;
+  let musicSources = [];
+
+  function renderMusicSourcePicker() {
+    const picker = document.getElementById('music-source-picker');
+    picker.innerHTML = '';
+    if (musicSources.length <= 1) return;
+    musicSources.forEach((source) => {
+      const btn = document.createElement('button');
+      btn.textContent = source.label;
+      btn.className = source.key === state.musicSource ? 'active' : '';
+      btn.addEventListener('click', () => selectMusicSource(source.key));
+      picker.appendChild(btn);
+    });
+  }
+
+  function renderMusicEmbed() {
+    const container = document.getElementById('music-embed');
+    container.innerHTML = '';
+    const source = musicSources.find((s) => s.key === state.musicSource);
+    if (!source) return;
     const iframe = document.createElement('iframe');
-    iframe.src = embedUrl;
+    iframe.src = source.embedUrl;
     iframe.width = '320';
-    iframe.height = '80';
+    iframe.height = source.key === 'deezer' ? '152' : '80';
     iframe.frameBorder = '0';
     iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
     iframe.loading = 'lazy';
     container.appendChild(iframe);
+  }
+
+  function selectMusicSource(key) {
+    state.musicSource = key;
+    save();
+    renderMusicSourcePicker();
+    renderMusicEmbed();
   }
 
   // ---------- Fullscreen ----------
@@ -430,7 +455,15 @@
     backgrounds = config.backgrounds || [];
     if (state.background >= backgrounds.length) state.background = 0;
     renderBgPicker();
-    renderSpotifyEmbed(config.spotifyEmbedUrl);
+
+    musicSources = [];
+    if (config.spotifyEmbedUrl) musicSources.push({ key: 'spotify', label: 'Spotify', embedUrl: config.spotifyEmbedUrl });
+    if (config.deezerEmbedUrl) musicSources.push({ key: 'deezer', label: 'Deezer', embedUrl: config.deezerEmbedUrl });
+    if (!musicSources.some((s) => s.key === state.musicSource)) {
+      state.musicSource = musicSources[0]?.key ?? null;
+    }
+    renderMusicSourcePicker();
+    renderMusicEmbed();
 
     if (backgrounds.length > 0) {
       await loadYouTubeApi();

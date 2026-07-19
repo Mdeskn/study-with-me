@@ -24,6 +24,15 @@ function extractSpotifyEmbedUrl(url) {
   return `https://open.spotify.com/embed/${match[1]}/${match[2]}?utm_source=generator&theme=0`;
 }
 
+function extractDeezerEmbedUrl(url) {
+  if (!url) return null;
+  // Accepts a plain share link (deezer.com/en/playlist/ID) as well as a link
+  // already copied from Deezer's widget generator (widget.deezer.com/widget/dark/playlist/ID).
+  const match = url.match(/deezer\.com\/(?:widget\/[a-z]+\/)?(?:[a-z]{2}\/)?(track|album|playlist|artist|episode|show)\/(\d+)/);
+  if (!match) return null;
+  return `https://widget.deezer.com/widget/dark/${match[1]}/${match[2]}`;
+}
+
 app.get('/api/config', (req, res) => {
   const backgrounds = [];
   for (let i = 1; process.env[`BG_${i}_URL`]; i++) {
@@ -39,6 +48,7 @@ app.get('/api/config', (req, res) => {
   res.json({
     backgrounds,
     spotifyEmbedUrl: extractSpotifyEmbedUrl(process.env.SPOTIFY_PLAYLIST_URL),
+    deezerEmbedUrl: extractDeezerEmbedUrl(process.env.DEEZER_PLAYLIST_URL),
   });
 });
 
