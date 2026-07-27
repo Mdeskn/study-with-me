@@ -5,6 +5,8 @@
 :root {
   --accent: #ffb37a;
   --accent-rgb: 255, 179, 122;
+  --stats-accent: #ffb347;
+  --stats-accent-rgb: 255, 179, 71;
 }
 
 body[data-phase='work'] {
@@ -363,6 +365,170 @@ main {
   justify-content: space-between;
   align-items: center;
   margin-top: 10px;
+}
+
+.modal-actions-end {
+  justify-content: flex-end;
+}
+
+/* Stats modal */
+.modal-wide {
+  width: 460px;
+}
+
+.stats-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.stats-granularity {
+  display: flex;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 4px;
+  border-radius: 999px;
+}
+
+.stats-granularity button {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.75);
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.stats-granularity button:hover {
+  color: #fff;
+}
+
+.stats-granularity button.active {
+  background: #fff;
+  color: #16171a;
+  font-weight: 600;
+}
+
+.stats-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stats-nav .btn-icon {
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
+}
+
+.stats-nav input[type='date'] {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  color: #fff;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12px;
+  padding: 6px 8px;
+  color-scheme: dark;
+}
+
+.stats-total {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.stats-period-label {
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+  margin-bottom: 20px;
+}
+
+.stats-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 120px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.stats-chart:empty {
+  border-bottom: none;
+}
+
+.stats-bar-wrap {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  position: relative;
+}
+
+.stats-bar {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--stats-accent);
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.stats-bar:hover,
+.stats-bar:focus-visible {
+  opacity: 0.7;
+  outline: none;
+}
+
+.stats-axis-labels {
+  display: flex;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.stats-axis-labels span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-family: 'Poppins', sans-serif;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.45);
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.stats-tooltip {
+  position: fixed;
+  z-index: 20;
+  background: rgba(20, 20, 24, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12px;
+  color: #fff;
+  pointer-events: none;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+  display: none;
+}
+
+.stats-tooltip strong {
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.stats-tooltip.visible {
+  display: block;
 }
 
 /* Spotify embed */

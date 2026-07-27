@@ -57,6 +57,7 @@
   let running = false;
   let intervalId = null;
   let pomodoroWorkCount = 0;
+  let studyBufferSeconds = 0;
 
   function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -190,11 +191,15 @@
   }
 
   function tick() {
+    if (currentPhase().key === 'work') {
+      studyBufferSeconds += 1;
+    }
     remainingSeconds -= 1;
     if (remainingSeconds <= 0) {
       playChime();
       phaseIndex = nextPhaseIndex();
       remainingSeconds = getPhaseMinutes(state.method, phaseIndex) * 60;
+      flushStudyBuffer();
       if (!state.autoStart) {
         stopTimer();
       }
@@ -212,6 +217,7 @@
   function stopTimer() {
     running = false;
     clearInterval(intervalId);
+    flushStudyBuffer();
     render();
   }
 
@@ -224,6 +230,47 @@
     stopTimer();
     remainingSeconds = getPhaseMinutes(state.method, phaseIndex) * 60;
     render();
+  }
+
+  // ---------- Study log ----------
+
+  function dateKey(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function parseDateKey(key) {
+    const [y, m, d] = key.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function flushStudyBuffer() {
+    if (studyBufferSeconds <= 0) return Promise.resolve();
+    const seconds = studyBufferSeconds;
+    studyBufferSeconds = 0;
+    return fetch('/api/study-log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: dateKey(new Date()), seconds }),
+      keepalive: true,
+    }).catch(() => {});
+  }
+
+  setInterval(flushStudyBuffer, 15000);
+  window.addEventListener('beforeunload', flushStudyBuffer);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) flushStudyBuffer();
+  });
+
+  function formatDuration(seconds) {
+    const totalMinutes = Math.round(seconds / 60);
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    if (h === 0) return `${m}m`;
+    if (m === 0) return `${h}h`;
+    return `${h}h ${m}m`;
   }
 
   startBtn.addEventListener('click', toggleTimer);
@@ -418,6 +465,219 @@
 
   fullscreenBtn.addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', updateFullscreenBtn);
+
+  // ---------- Stats ----------
+
+  let statsGranularity = 'day';
+  let statsSelectedDate = new Date();
+  let studyLogCache = {};
+  let statsTooltipEl = null;
+
+  const statsBtn = document.getElementById('stats-btn');
+  const statsModal = document.getElementById('stats-modal');
+  const statsCloseBtn = document.getElementById('stats-close');
+  const statsGranularityEl = document.getElementById('stats-granularity');
+  const statsDateInput = document.getElementById('stats-date');
+
+  function startOfWeek(date) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const day = (d.getDay() + 6) % 7; // Mon = 0 .. Sun = 6
+    d.setDate(d.getDate() - day);
+    return d;
+  }
+
+  function getStatsTooltip() {
+    if (!statsTooltipEl) {
+      statsTooltipEl = document.createElement('div');
+      statsTooltipEl.className = 'stats-tooltip';
+      document.body.appendChild(statsTooltipEl);
+    }
+    return statsTooltipEl;
+  }
+
+  function showStatsTooltip(target, label, seconds) {
+    const tip = getStatsTooltip();
+    tip.textContent = '';
+    const strong = document.createElement('strong');
+    strong.textContent = formatDuration(seconds);
+    tip.appendChild(strong);
+    tip.appendChild(document.createTextNode(' on ' + label));
+    const rect = target.getBoundingClientRect();
+    tip.style.left = `${rect.left + rect.width / 2}px`;
+    tip.style.top = `${rect.top - 8}px`;
+    tip.classList.add('visible');
+  }
+
+  function hideStatsTooltip() {
+    if (statsTooltipEl) statsTooltipEl.classList.remove('visible');
+  }
+
+  function renderStatsBars(entries) {
+    const chart = document.getElementById('stats-chart');
+    const axis = document.getElementById('stats-axis-labels');
+    chart.innerHTML = '';
+    axis.innerHTML = '';
+    if (!entries.length) return;
+
+    const maxValue = Math.max(1, ...entries.map((e) => e.value));
+    entries.forEach((entry) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'stats-bar-wrap';
+
+      const bar = document.createElement('div');
+      bar.className = 'stats-bar';
+      bar.style.height = `${Math.max(2, (entry.value / maxValue) * 100)}%`;
+      bar.tabIndex = 0;
+      bar.addEventListener('pointerenter', () => showStatsTooltip(bar, entry.tooltipLabel, entry.value));
+      bar.addEventListener('focus', () => showStatsTooltip(bar, entry.tooltipLabel, entry.value));
+      bar.addEventListener('pointerleave', hideStatsTooltip);
+      bar.addEventListener('blur', hideStatsTooltip);
+      wrap.appendChild(bar);
+      chart.appendChild(wrap);
+
+      const label = document.createElement('span');
+      label.textContent = entry.axisLabel;
+      axis.appendChild(label);
+    });
+  }
+
+  function renderStats() {
+    const totalEl = document.getElementById('stats-total');
+    const labelEl = document.getElementById('stats-period-label');
+    statsDateInput.value = dateKey(statsSelectedDate);
+
+    statsGranularityEl.querySelectorAll('button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.granularity === statsGranularity);
+    });
+
+    const todayStr = dateKey(new Date());
+
+    if (statsGranularity === 'day') {
+      const seconds = studyLogCache[dateKey(statsSelectedDate)] || 0;
+      totalEl.textContent = formatDuration(seconds);
+      const prefix = dateKey(statsSelectedDate) === todayStr ? 'Today: ' : '';
+      labelEl.textContent = prefix + statsSelectedDate.toLocaleDateString(undefined, {
+        weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+      });
+      renderStatsBars([]);
+      return;
+    }
+
+    if (statsGranularity === 'week') {
+      const start = startOfWeek(statsSelectedDate);
+      const entries = [];
+      let total = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        const seconds = studyLogCache[dateKey(d)] || 0;
+        total += seconds;
+        entries.push({
+          value: seconds,
+          axisLabel: d.toLocaleDateString(undefined, { weekday: 'short' }),
+          tooltipLabel: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        });
+      }
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+      totalEl.textContent = formatDuration(total);
+      labelEl.textContent = `${start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} to ${end.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+      renderStatsBars(entries);
+      return;
+    }
+
+    if (statsGranularity === 'month') {
+      const y = statsSelectedDate.getFullYear();
+      const m = statsSelectedDate.getMonth();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const entries = [];
+      let total = 0;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const d = new Date(y, m, day);
+        const seconds = studyLogCache[dateKey(d)] || 0;
+        total += seconds;
+        const showLabel = day === 1 || day === daysInMonth || day % 5 === 0;
+        entries.push({
+          value: seconds,
+          axisLabel: showLabel ? String(day) : '',
+          tooltipLabel: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        });
+      }
+      totalEl.textContent = formatDuration(total);
+      labelEl.textContent = statsSelectedDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      renderStatsBars(entries);
+      return;
+    }
+
+    // year
+    const y = statsSelectedDate.getFullYear();
+    const entries = [];
+    let total = 0;
+    for (let m = 0; m < 12; m++) {
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      let monthSeconds = 0;
+      for (let day = 1; day <= daysInMonth; day++) {
+        monthSeconds += studyLogCache[dateKey(new Date(y, m, day))] || 0;
+      }
+      total += monthSeconds;
+      entries.push({
+        value: monthSeconds,
+        axisLabel: new Date(y, m, 1).toLocaleDateString(undefined, { month: 'short' }),
+        tooltipLabel: new Date(y, m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+      });
+    }
+    totalEl.textContent = formatDuration(total);
+    labelEl.textContent = String(y);
+    renderStatsBars(entries);
+  }
+
+  function shiftStatsDate(delta) {
+    const d = new Date(statsSelectedDate);
+    if (statsGranularity === 'day') d.setDate(d.getDate() + delta);
+    else if (statsGranularity === 'week') d.setDate(d.getDate() + delta * 7);
+    else if (statsGranularity === 'month') d.setMonth(d.getMonth() + delta, 1);
+    else d.setFullYear(d.getFullYear() + delta);
+    statsSelectedDate = d;
+    renderStats();
+  }
+
+  async function openStatsModal() {
+    statsModal.classList.add('open');
+    await flushStudyBuffer();
+    try {
+      const res = await fetch('/api/study-log');
+      studyLogCache = await res.json();
+    } catch (e) {
+      studyLogCache = {};
+    }
+    statsGranularity = 'day';
+    statsSelectedDate = new Date();
+    renderStats();
+  }
+
+  function closeStatsModal() {
+    statsModal.classList.remove('open');
+    hideStatsTooltip();
+  }
+
+  statsBtn.addEventListener('click', openStatsModal);
+  statsCloseBtn.addEventListener('click', closeStatsModal);
+  statsModal.addEventListener('click', (e) => {
+    if (e.target === statsModal) closeStatsModal();
+  });
+  statsGranularityEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-granularity]');
+    if (!btn) return;
+    statsGranularity = btn.dataset.granularity;
+    renderStats();
+  });
+  document.getElementById('stats-prev').addEventListener('click', () => shiftStatsDate(-1));
+  document.getElementById('stats-next').addEventListener('click', () => shiftStatsDate(1));
+  statsDateInput.addEventListener('change', (e) => {
+    if (!e.target.value) return;
+    statsSelectedDate = parseDateKey(e.target.value);
+    renderStats();
+  });
 
   // ---------- Boot ----------
 

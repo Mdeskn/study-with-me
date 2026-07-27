@@ -1,8 +1,8 @@
 # study with me
 
-A self-hosted study timer: YouTube video background, an embedded Spotify
-playlist, and four study methods (Pomodoro, 52/17, Ultradian 90/20, and a
-fully custom timer).
+A self-hosted study timer. YouTube video background, an embedded Spotify
+playlist, four study methods (Pomodoro, 52/17, Ultradian, custom), and
+study time stats by day, week, month, or year.
 
 ## Setup
 
@@ -13,33 +13,29 @@ cp .env.example .env
 
 Edit `.env`:
 
-- `BG_1_LABEL` / `BG_1_URL`, `BG_2_LABEL` / `BG_2_URL`, ... — any YouTube
-  watch/share/embed URL. Add as many numbered pairs as you want; they show up
-  as a theme picker in the top right of the app.
-- `SPOTIFY_PLAYLIST_URL` — a share link to a Spotify playlist, album, or
-  track. It's rendered with Spotify's official embed player (bottom left),
-  so no API key is required. See the note below about logging in for full
-  track playback.
+- `BG_1_LABEL` and `BG_1_URL` (add `BG_2`, `BG_3`, etc. for more): any
+  YouTube link. They show up as a theme picker in the app.
+- `SPOTIFY_PLAYLIST_URL`: a Spotify playlist, album, or track link. Shown
+  as Spotify's official embed player. No API key needed.
 
-Then run:
+Run it:
 
 ```bash
 npm start
 ```
 
-and open http://localhost:3000.
+Open http://localhost:3000.
 
 ## Notes
 
-- **Spotify plays 30-second previews only until you log in.** The embed
-  player needs a live Spotify session in the same browser to unlock full
-  tracks — open `open.spotify.com` in a regular (non-incognito) tab in that
-  browser and log in with your account once; after that, the embed on this
-  page will play full songs too. If your browser blocks third-party cookies
-  for Spotify, you may need to allow them for `[*.]spotify.com`.
-- The YouTube video autoplays muted (browsers block unmuted autoplay) and
-  loops; the on-page volume/interaction controls are Spotify's, for music.
-- Per-method timer durations and auto-start behavior are editable from the
-  gear icon and persist in the browser's localStorage.
-- No data leaves your machine except direct requests to YouTube/Spotify to
-  load the embedded players.
+- Spotify only plays 30 second previews until you log in. Open
+  open.spotify.com in the same browser and log in once, then the embed
+  plays full songs too. Still stuck? Allow third party cookies for
+  spotify.com.
+- The YouTube background autoplays muted, since browsers block unmuted
+  autoplay.
+- Timer durations and auto-start are editable from the gear icon. Saved
+  in the browser's localStorage.
+- Study stats (the chart icon) track time spent studying, not on breaks.
+  Saved to `data/study-log.json` on the server, created automatically and
+  gitignored, so it survives clearing browser data.

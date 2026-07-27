@@ -34,13 +34,14 @@
         <button class="btn-icon" id="reset-btn" title="reset">&#8635;</button>
         <button class="btn-icon" id="settings-btn" title="settings">&#9881;</button>
         <button class="btn-icon" id="fullscreen-btn" title="fullscreen">&#9974;</button>
+        <button class="btn-icon" id="stats-btn" title="study stats">&#128202;</button>
       </div>
     </main>
   </div>
 
   <div class="modal-overlay" id="settings-modal">
     <div class="modal">
-      <h2>Settings &mdash; <span id="settings-method-label"></span></h2>
+      <h2>Settings: <span id="settings-method-label"></span></h2>
       <div id="settings-fields"></div>
       <label class="checkbox-row">
         <input type="checkbox" id="auto-start-toggle" />
@@ -49,6 +50,36 @@
       <div class="modal-actions">
         <button class="btn-text" id="settings-reset">Reset to defaults</button>
         <button class="btn-primary" id="settings-close">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="stats-modal">
+    <div class="modal modal-wide">
+      <h2>Study Stats</h2>
+
+      <div class="stats-controls">
+        <nav class="stats-granularity" id="stats-granularity">
+          <button data-granularity="day">Day</button>
+          <button data-granularity="week">Week</button>
+          <button data-granularity="month">Month</button>
+          <button data-granularity="year">Year</button>
+        </nav>
+        <div class="stats-nav">
+          <button class="btn-icon" id="stats-prev" title="previous">&#8249;</button>
+          <input type="date" id="stats-date" />
+          <button class="btn-icon" id="stats-next" title="next">&#8250;</button>
+        </div>
+      </div>
+
+      <div class="stats-total" id="stats-total">0m</div>
+      <div class="stats-period-label" id="stats-period-label"></div>
+
+      <div class="stats-chart" id="stats-chart"></div>
+      <div class="stats-axis-labels" id="stats-axis-labels"></div>
+
+      <div class="modal-actions modal-actions-end">
+        <button class="btn-primary" id="stats-close">Done</button>
       </div>
     </div>
   </div>
